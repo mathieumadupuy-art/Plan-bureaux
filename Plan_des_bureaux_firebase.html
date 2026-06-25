@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan des bureaux — Salle Pey-Berland</title>
+<style>
+  :root {
+    --bg: #EEF0F4;
+    --surface: #FFFFFF;
+    --border: #C8D0DC;
+    --text: #1A2535;
+    --muted: #6B7A8D;
+    --free-bg: #E8F8EE;
+    --free-border: #22A65A;
+    --free-text: #166534;
+    --partial-bg: #FFF4E0;
+    --partial-border: #E08A00;
+    --partial-text: #7C4A00;
+    --full-bg: #FDEAEA;
+    --full-border: #D93030;
+    --full-text: #8B1A1A;
+    --fixed-bg: #E8EEFF;
+    --fixed-border: #3D52CC;
+    --fixed-text: #1E2E8A;
+    --ravézie-bg: #1B3358;
+    --room-bg: #EAF0FB;
+    --passage-bg: #F5F7FB;
+    --shared-bg: #F3EDFC;
+    --shared-border: #7C3AED;
+    --shared-text: #4C1D95;
+    --shared-banner-bg: #5B21B6;
+    --shared-tag-bg: #7C3AED;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px 12px 48px;
+  }
+
+  /* ── Header ── */
+  .page-title { text-align:center; font-size:1.15rem; font-weight:800; letter-spacing:.03em; margin-bottom:4px; }
+  .page-sub { text-align:center; font-size:.78rem; color:var(--muted); margin-bottom:14px; }
+
+  /* ── Barre d'outils ── */
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .tool-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 8px;
+    font-size: .8rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: opacity .15s, transform .1s;
+  }
+  .tool-btn:hover { opacity: .88; transform: translateY(-1px); }
+  .btn-export { background: #1B3358; color: #fff; }
+  .btn-import { background: #fff; color: var(--text); border: 2px solid var(--border); }
+  .btn-reset { background: #FDEAEA; color: var(--full-text); border: 2px solid var(--full-border); }
+  .save-indicator {
+    text-align: center;
+    font-size: .7rem;
+    color: var(--muted);
+    margin-bottom: 14px;
+    min-height: 18px;
+    transition: color .3s;
+  }
+  .save-indicator.saved { color: var(--free-text); }
+
+  /* ── Légende ── */
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 8px 16px;
+    justify-content: center; margin-bottom: 18px;
+  }
+  .legend-item { display:flex; align-items:center; gap:5px; font-size:.72rem; color:var(--muted); }
+  .legend-swatch { width:13px; height:13px; border-radius:3px; border:2px solid; flex-shrink:0; }
+
+  /* ── Plan ── */
+  .floor-container { max-width: 580px; margin: 0 auto; }
+  .banner-direction {
+    background: var(--ravézie-bg); color: #fff;
+    font-size:.7rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+    text-align:center; padding:7px 12px; border-radius:8px 8px 0 0;
+  }
+  .floor-body {
+    display: flex;
+    border: 2px solid var(--border); border-top:none;
+    background: var(--surface);
+  }
+  .col-desks { flex:1; padding:14px 12px; display:flex; flex-direction:column; gap:0; }
+
+  .row-singles { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:20px; }
+
+  .ilot-group-gap { height: 16px; }
+
+  .ilot-pair {
+    display: grid;
+    grid-template-columns: 1fr 28px 1fr;
+    gap: 0;
+    margin-bottom: 10px;
+  }
+  .ilot {
+    display: flex; flex-direction: column; gap: 5px;
+    background: #F5F7FB;
+    border: 1.5px dashed var(--border);
+    border-radius: 7px; padding: 7px;
+  }
+  .passage {
+    display:flex; align-items:center; justify-content:center;
+    background: var(--passage-bg);
+  }
+  .passage span {
+    font-size:.55rem; color:#BCC5D0;
+    writing-mode:vertical-rl; transform:rotate(180deg);
+    letter-spacing:.1em; text-transform:uppercase; font-weight:700;
+  }
+
+  /* ── Bureau ── */
+  .desk {
+    border: 2px solid var(--border); border-radius:6px;
+    padding: 7px 8px 6px; min-height:58px;
+    transition: transform .12s, box-shadow .12s;
+    background: #fff; cursor: default; position:relative;
+  }
+  .desk.free { background:var(--free-bg); border-color:var(--free-border); cursor:pointer; }
+  .desk.partial { background:var(--partial-bg); border-color:var(--partial-border); cursor:pointer; }
+  .desk.full { background:var(--full-bg); border-color:var(--full-border); cursor:not-allowed; }
+  .desk.fixed { background:var(--fixed-bg); border-color:var(--fixed-border); cursor:not-allowed; }
+  .desk.free:hover { transform:translateY(-2px); box-shadow:0 5px 14px rgba(34,166,90,.22); }
+  .desk.partial:hover { transform:translateY(-2px); box-shadow:0 5px 14px rgba(224,138,0,.2); }
+
+  .desk-arrow { font-size:.6rem; color:var(--muted); margin-bottom:2px; }
+  .desk-id { font-size:.57rem; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
+  .desk-status { font-size:.66rem; font-weight:700; }
+  .desk.free .desk-status { color:var(--free-text); }
+  .desk.partial .desk-status { color:var(--partial-text); }
+  .desk.full .desk-status { color:var(--full-text); }
+  .desk.fixed .desk-status { color:var(--fixed-text); }
+
+  .desk-tags { display:flex; flex-wrap:wrap; gap:3px; margin-top:3px; }
+  .tag {
+    display:inline-flex; align-items:center; gap:3px;
+    font-size:.63rem; font-weight:700; padding:2px 6px; border-radius:20px; line-height:1.3;
+  }
+  .tag-fixed { background:var(--fixed-border); color:#fff; }
+  .tag-added { background:var(--partial-border); color:#fff; }
+  .tag-rm { cursor:pointer; font-size:.72rem; opacity:.75; }
+  .tag-rm:hover { opacity:1; }
+  .desk-hint { font-size:.59rem; color:var(--muted); margin-top:3px; font-style:italic; }
+
+  /* ── Couloir + Factu ── */
+  .corridor {
+    width:36px; flex-shrink:0;
+    background: repeating-linear-gradient(45deg,#D8DFE8 0,#D8DFE8 3px,#EEF0F4 3px,#EEF0F4 12px);
+    border-left:2px dashed #9AAABB; border-right:2px dashed #9AAABB;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .corridor span {
+    writing-mode:vertical-rl; transform:rotate(180deg);
+    font-size:.58rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#7A8FA0;
+  }
+  .col-factu {
+    width:52px; flex-shrink:0; background:#F0F0F0;
+    border-left:2px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .col-factu span {
+    writing-mode:vertical-rl; transform:rotate(180deg);
+    font-size:.58rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted);
+  }
+
+  /* ── Salle ── */
+  .room-pey {
+    border:2px solid var(--border); border-top:none; border-radius:0 0 8px 8px;
+    background:var(--room-bg); padding:10px;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .room-pey .room-name { font-size:.82rem; font-weight:800; letter-spacing:.04em; }
+  .room-pey .room-sub { font-size:.63rem; color:var(--muted); font-style:italic; }
+
+  /* ── Modal réservation ── */
+  .overlay {
+    display:none; position:fixed; inset:0;
+    background:rgba(0,0,0,.38); z-index:100;
+    align-items:center; justify-content:center;
+  }
+  .overlay.active { display:flex; }
+  .modal {
+    background:#fff; border-radius:14px; padding:26px 22px 18px;
+    width:min(360px,92vw); box-shadow:0 24px 64px rgba(0,0,0,.22);
+  }
+  .modal h2 { font-size:1rem; font-weight:800; margin-bottom:4px; }
+  .modal p { font-size:.8rem; color:var(--muted); margin-bottom:16px; }
+  .modal input {
+    width:100%; padding:10px 12px;
+    border:2px solid var(--border); border-radius:8px;
+    font-size:.9rem; outline:none; transition:border-color .15s; font-family:inherit;
+  }
+  .modal input:focus { border-color:var(--free-border); }
+  .modal-actions { display:flex; gap:8px; margin-top:14px; }
+  .btn {
+    flex:1; padding:10px; border:none; border-radius:8px;
+    font-size:.82rem; font-weight:700; cursor:pointer;
+    transition:opacity .15s; font-family:inherit;
+  }
+  .btn:hover { opacity:.85; }
+  .btn-ok { background:var(--free-border); color:#fff; }
+  .btn-no { background:var(--bg); color:var(--text); }
+
+  /* ── Modal confirm reset ── */
+  .modal-reset h2 { color: var(--full-text); }
+  .btn-danger { background:var(--full-border); color:#fff; }
+
+  /* ── Toast ── */
+  .toast {
+    position:fixed; bottom:24px; left:50%;
+    transform:translateX(-50%) translateY(16px);
+    background:#1A2535; color:#fff;
+    padding:9px 20px; border-radius:40px;
+    font-size:.78rem; font-weight:700;
+    opacity:0; transition:opacity .22s, transform .22s;
+    pointer-events:none; white-space:nowrap; z-index:200;
+  }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* ── Hébergement partagé ── */
+  .shared-section { max-width: 580px; margin: 20px auto 0; }
+  .shared-banner {
+    background: var(--shared-banner-bg); color: #fff;
+    font-size:.7rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+    text-align:center; padding:7px 12px; border-radius:8px 8px 0 0;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .shared-body {
+    border: 2px solid var(--shared-border); border-top: none;
+    background: var(--surface); border-radius: 0 0 8px 8px;
+    padding: 14px 12px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .shared-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .desk.shared {
+    background: var(--shared-bg);
+    border-color: var(--shared-border);
+    cursor: pointer;
+  }
+  .desk.shared:hover { transform:translateY(-2px); box-shadow:0 5px 14px rgba(124,58,237,.22); }
+  .desk.shared .desk-status { color: var(--shared-text); }
+  .desk.shared-full {
+    background: var(--full-bg);
+    border-color: var(--full-border);
+    cursor: not-allowed;
+  }
+  .desk.shared-full .desk-status { color: var(--full-text); }
+  .tag-shared { background: var(--shared-tag-bg); color: #fff; }
+  .shared-legend {
+    font-size: .65rem; color: var(--muted); text-align: center;
+    font-style: italic; padding-bottom: 2px;
+  }
+
+
+</style>
+</head>
+<body>
+
+<p class="page-title">🗺️ Plan des bureaux</p>
+<p class="page-sub">Modifications visibles en temps réel par tout le monde 🌐</p>
+
+<!-- Barre d'outils -->
+<div class="toolbar">
+  <button class="tool-btn btn-reset" onclick="openReset()">🗑️ Tout réinitialiser</button>
+</div>
+<div class="save-indicator" id="save-indicator">Chargement des données…</div>
+
+<!-- Légende -->
+<div class="legend">
+  <div class="legend-item"><div class="legend-swatch" style="background:var(--free-bg);border-color:var(--free-border)"></div>Libre — cliquez</div>
+  <div class="legend-item"><div class="legend-swatch" style="background:var(--partial-bg);border-color:var(--partial-border)"></div>Partiellement occupé</div>
+  <div class="legend-item"><div class="legend-swatch" style="background:var(--full-bg);border-color:var(--full-border)"></div>Complet</div>
+  <div class="legend-item"><div class="legend-swatch" style="background:var(--fixed-bg);border-color:var(--fixed-border)"></div>Poste attribué</div>
+  <div class="legend-item"><div class="legend-swatch" style="background:var(--shared-bg);border-color:var(--shared-border)"></div>Hébergement partagé</div>
+</div>
+
+<div class="floor-container">
+  <div class="banner-direction">↑ Direction Ravézie</div>
+  <div class="floor-body">
+    <div class="col-desks">
+
+      <!-- Bureaux seuls Jessica + Mathieu -->
+      <div class="row-singles">
+        <div class="desk fixed" id="desk-jessica">
+          <div class="desk-arrow">↓ vue îlots</div>
+          <div class="desk-id">Bureau J</div>
+          <div class="desk-status">Attribué</div>
+          <div class="desk-tags"><span class="tag tag-fixed">Jessica</span></div>
+        </div>
+        <div class="desk fixed" id="desk-mathieu">
+          <div class="desk-arrow">↓ vue îlots</div>
+          <div class="desk-id">Bureau M</div>
+          <div class="desk-status">Attribué</div>
+          <div class="desk-tags"><span class="tag tag-fixed">Mathieu</span></div>
+        </div>
+      </div>
+
+      <!-- Groupe 1 -->
+      <div class="ilot-pair">
+        <div class="ilot">
+          <div class="desk free" id="desk-1a" data-max="10" onclick="openModal('desk-1a')">
+            <div class="desk-id">1A</div><div class="desk-status">Libre</div>
+            <div class="desk-tags"></div><div class="desk-hint">Cliquez pour réserver</div>
+          </div>
+          <div class="desk free" id="desk-1b" data-max="10" onclick="openModal('desk-1b')">
+            <div class="desk-id">1B</div><div class="desk-status">Libre</div>
+            <div class="desk-tags"></div><div class="desk-hint">Cliquez pour réserver</div>
+          </div>
+        </div>
+        <div class="passage"><span>allée</span></div>
+        <div class="ilot">
+          <div class="desk free" id="desk-1c" data-max="10" onclick="openModal('desk-1c')">
+            <div class="desk-id">1C</div><div class="desk-status">Libre</div>
+            <div class="desk-tags"></div><div class="desk-hint">Cliquez pour réserver</div>
+          </div>
+          <div class="desk free" id="desk-1d" data-max="10" onclick="openModal('desk-1d')">
+            <div class="desk-id">1D</div><div class="desk-status">Libre</div>
+            <div class="desk-tags"></div><div class="desk-hint">Cliquez pour réserver</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ilot-group-gap"></div>
+
+      <!-- Groupe 2 -->
+      <div class="ilot-pair">
+        <div class="ilot">
+          <div class="desk free" id="desk-2a" data-max="10" onclick="openModal('desk-2a')">
+            <div class="desk-id">2A</div><div class="desk-status">Libre</div>
+            <div class="desk-tags"></div><div class="desk-hint">Cliquez pour réserver</div>
+          </div>
+          <div class="desk free" id="desk-2b" data-max="10" onclick="openModal('desk-2b')">
+            <div class="desk-id">2B</div><div class="desk-status">Libre</div>
+            <div class="desk-tags"></div><div class="desk-hint">Cliquez pour réserver</div>
+          </div>
+        </div>
+        <div class="passage"><span>allée</span></div>
+        <div class="ilot">
+          <div class="desk free" id="desk-2c" data-max="10" onclick="openModal('desk-2c')">
+            <div class="desk-id">2C</div><div class="desk-status">Libre</div>
+            <div class="desk-tags"></div><div class="desk-hint">Cliquez pour réserver</div>
+          </div>
+          <div class="desk free" id="desk-2d" data-max="10" onclick="openModal('desk-2d')">
+            <div class="desk-id">2D</div><div class="desk-status">Libre</div>
+            <div class="desk-tags"></div><div class="desk-hint">Cliquez pour réserver</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ilot-group-gap"></div>
+
+      <!-- Groupe 3 — Nelly en 3B dos à Pey-Berland -->
+      <div class="ilot-pair">
+        <div class="ilot">
+          <div class="desk free" id="desk-3a" data-max="10" onclick="openModal('desk-3a')">
+            <div class="desk-id">3A</div><div class="desk-status">Libre</div>
+            <div class="desk-tags"></div><div class="desk-hint">Cliquez pour réserver</div>
+          </div>
+          <div class="desk fixed" id="desk-nelly">
+            <div class="desk-id">3B — dos Pey-Berland</div>
+            <div class="desk-status">Attribué</div>
+            <div class="desk-tags"><span class="tag tag-fixed">Nelly Debout</span></div>
+          </div>
+        </div>
+        <div class="passage"><span>allée</span></div>
+        <div class="ilot">
+          <div class="desk free" id="desk-3c" data-max="10" onclick="openModal('desk-3c')">
+            <div class="desk-id">3C</div><div class="desk-status">Libre</div>
+            <div class="desk-tags"></div><div class="desk-hint">Cliquez pour réserver</div>
+          </div>
+          <div class="desk free" id="desk-3d" data-max="10" onclick="openModal('desk-3d')">
+            <div class="desk-id">3D</div><div class="desk-status">Libre</div>
+            <div class="desk-tags"></div><div class="desk-hint">Cliquez pour réserver</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="corridor"><span>Couloir</span></div>
+    <div class="col-factu"><span>Plateau Factu →</span></div>
+  </div>
+  <div class="room-pey">
+    <span style="font-size:1rem">🚪</span>
+    <div>
+      <div class="room-name">Salle Pey-Berland</div>
+      <div class="room-sub">Salle de réunion</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ HÉBERGEMENT PARTAGÉ ══ -->
+<div class="shared-section">
+  <div class="shared-banner">🤝 Hébergement partagé — Prestataires &amp; intervenants</div>
+  <div class="shared-body">
+    <p class="shared-legend">Ces postes sont réservés aux personnes hébergées ponctuellement. Cliquez pour enregistrer votre présence.</p>
+    <div class="shared-row">
+      <div class="desk shared" id="desk-h1" data-max="3" onclick="openModal('desk-h1')">
+        <div class="desk-id">H1</div>
+        <div class="desk-status">Libre</div>
+        <div class="desk-tags"></div>
+        <div class="desk-hint">Cliquez pour réserver</div>
+      </div>
+      <div class="desk shared" id="desk-h2" data-max="3" onclick="openModal('desk-h2')">
+        <div class="desk-id">H2</div>
+        <div class="desk-status">Libre</div>
+        <div class="desk-tags"></div>
+        <div class="desk-hint">Cliquez pour réserver</div>
+      </div>
+      <div class="desk shared" id="desk-h3" data-max="3" onclick="openModal('desk-h3')">
+        <div class="desk-id">H3</div>
+        <div class="desk-status">Libre</div>
+        <div class="desk-tags"></div>
+        <div class="desk-hint">Cliquez pour réserver</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="overlay" onclick="overlayClick(event)">
+  <div class="modal">
+    <h2 id="modal-title">Réserver ce bureau</h2>
+    <p id="modal-desc">Entrez votre prénom et nom.</p>
+    <input type="text" id="modal-input" placeholder="Prénom Nom" maxlength="40"
+           onkeydown="if(event.key==='Enter')confirmAdd()">
+    <div class="modal-actions">
+      <button class="btn btn-no" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-ok" onclick="confirmAdd()">✓ Réserver</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal reset -->
+<div class="overlay" id="overlay-reset" onclick="if(event.target===this)closeReset()">
+  <div class="modal modal-reset">
+    <h2>⚠️ Tout réinitialiser ?</h2>
+    <p>Tous les noms ajoutés seront supprimés. Les postes fixes (Jessica, Mathieu, Nelly) seront conservés. Cette action est irréversible.</p>
+    <div class="modal-actions">
+      <button class="btn btn-no" onclick="closeReset()">Annuler</button>
+      <button class="btn btn-danger" onclick="confirmReset()">Oui, tout effacer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ══ FIREBASE SDK ══ -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, onSnapshot, setDoc, getDoc }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// ══════════════════════════════════════════════════════
+// 🔧 CONFIGURATION FIREBASE
+// Remplacez ces valeurs par celles de votre projet Firebase
+// ══════════════════════════════════════════════════════
+const firebaseConfig = {
+  apiKey:            "AIzaSyC2cNqYp5HRl5bKxhwR5afjrWtPfZSsrSI",
+  authDomain:        "plan-des-bureaux.firebaseapp.com",
+  projectId:         "plan-des-bureaux",
+  storageBucket:     "plan-des-bureaux.firebasestorage.app",
+  messagingSenderId: "510353671883",
+  appId:             "1:510353671883:web:d8def32490c0c112277d4e",
+  measurementId:     "G-WXGB8QDXFG"
+};
+
+// ══════════════════════════════════════════════════════
+// CONSTANTES
+// ══════════════════════════════════════════════════════
+const FIXED = {
+  'desk-jessica': [{ name:'Jessica', fixed:true }],
+  'desk-mathieu': [{ name:'Mathieu', fixed:true }],
+  'desk-nelly':   [{ name:'Nelly Debout', fixed:true }],
+};
+
+const FREE_DESKS = ['desk-1a','desk-1b','desk-1c','desk-1d',
+                    'desk-2a','desk-2b','desk-2c','desk-2d',
+                    'desk-3a','desk-3c','desk-3d',
+                    'desk-h1','desk-h2','desk-h3'];
+
+const SHARED_DESKS = new Set(['desk-h1','desk-h2','desk-h3']);
+
+let state = {};
+let db, planDoc;
+let saving = false;
+
+// ── Init Firebase ────────────────────────────────────
+const app = initializeApp(firebaseConfig);
+db = getFirestore(app);
+planDoc = doc(db, 'plan-bureaux', 'salle-pey-berland');
+
+// ── État local initial ───────────────────────────────
+function initState() {
+  Object.assign(state, FIXED);
+  FREE_DESKS.forEach(id => { state[id] = []; });
+}
+
+// ── Sauvegarde Firestore ─────────────────────────────
+async function saveToFirestore() {
+  if (saving) return;
+  saving = true;
+  try {
+    const data = {};
+    FREE_DESKS.forEach(id => { data[id] = state[id]; });
+    await setDoc(planDoc, data);
+    showSaveIndicator();
+  } catch(e) {
+    console.error('Erreur Firestore:', e);
+    toast('❌ Erreur de sauvegarde — vérifiez la connexion');
+  } finally {
+    saving = false;
+  }
+}
+
+function showSaveIndicator() {
+  const el = document.getElementById('save-indicator');
+  const now = new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+  el.textContent = `✅ Synchronisé avec tous les utilisateurs à ${now}`;
+  el.classList.add('saved');
+  setTimeout(() => { el.classList.remove('saved'); }, 3000);
+}
+
+// ── Écoute temps réel Firestore ──────────────────────
+function startRealtimeSync() {
+  onSnapshot(planDoc, (snapshot) => {
+    if (snapshot.exists()) {
+      const data = snapshot.data();
+      FREE_DESKS.forEach(id => {
+        if (data[id]) state[id] = data[id];
+        else state[id] = [];
+      });
+    }
+    FREE_DESKS.forEach(render);
+  }, (error) => {
+    console.error('Erreur sync:', error);
+    document.getElementById('save-indicator').textContent = '⚠️ Connexion perdue — reconnexion en cours…';
+  });
+}
+
+// ── Reset ────────────────────────────────────────────
+window.openReset  = () => document.getElementById('overlay-reset').classList.add('active');
+window.closeReset = () => document.getElementById('overlay-reset').classList.remove('active');
+window.confirmReset = async () => {
+  FREE_DESKS.forEach(id => { state[id] = []; });
+  await saveToFirestore();
+  FREE_DESKS.forEach(render);
+  window.closeReset();
+  toast('🗑️ Plan réinitialisé pour tout le monde');
+};
+
+// ══════════════════════════════════════════════════════
+// MODAL RÉSERVATION
+// ══════════════════════════════════════════════════════
+let activeDesk = null;
+
+window.openModal = function(id) {
+  const el = document.getElementById(id);
+  if (!el || el.classList.contains('full') || el.classList.contains('fixed') || el.classList.contains('shared-full')) return;
+  activeDesk = id;
+  const label = el.querySelector('.desk-id').textContent;
+  const isShared = SHARED_DESKS.has(id);
+  document.getElementById('modal-title').textContent = isShared ? `Hébergement — ${label}` : `Réserver — ${label}`;
+  document.getElementById('modal-desc').textContent = isShared
+    ? 'Entrez votre prénom et nom pour vous enregistrer sur ce poste partagé (max 3 personnes).'
+    : 'Entrez votre prénom et nom. Plusieurs personnes peuvent partager un même poste (max 10).';
+  document.getElementById('modal-input').value = '';
+  document.getElementById('overlay').classList.add('active');
+  setTimeout(() => document.getElementById('modal-input').focus(), 60);
+};
+
+window.closeModal = function() {
+  document.getElementById('overlay').classList.remove('active');
+  activeDesk = null;
+};
+
+window.overlayClick = function(e) {
+  if (e.target === document.getElementById('overlay')) window.closeModal();
+};
+
+window.confirmAdd = async function() {
+  const name = document.getElementById('modal-input').value.trim();
+  if (!name) { toast('⚠️ Veuillez entrer un nom'); return; }
+  if (!activeDesk) return;
+  const el = document.getElementById(activeDesk);
+  const max = parseInt(el.dataset.max) || 10;
+  const list = state[activeDesk];
+  if (list.some(o => o.name.toLowerCase() === name.toLowerCase())) { toast('Ce nom est déjà sur ce bureau'); return; }
+  if (list.length >= max) { toast('Bureau complet (max ' + max + ')'); return; }
+  list.push({ name, fixed: false });
+  await saveToFirestore();
+  render(activeDesk);
+  toast(`✅ ${name} ajouté(e) — visible par tous`);
+  window.closeModal();
+};
+
+window.removeOcc = async function(deskId, name) {
+  state[deskId] = state[deskId].filter(o => o.fixed || o.name !== name);
+  await saveToFirestore();
+  render(deskId);
+  toast(`🗑️ ${name} retiré(e)`);
+};
+
+// ══════════════════════════════════════════════════════
+// RENDU
+// ══════════════════════════════════════════════════════
+function render(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const list = state[id] || [];
+  const max = parseInt(el.dataset.max) || 10;
+  const allFixed = list.length > 0 && list.every(o => o.fixed);
+  const isShared = SHARED_DESKS.has(id);
+
+  if (!allFixed) {
+    el.classList.remove('free','partial','full','shared','shared-full');
+    if (isShared) {
+      if (list.length >= max) {
+        el.classList.add('shared-full');
+        el.onclick = null;
+        el.style.cursor = 'not-allowed';
+      } else {
+        el.classList.add('shared');
+        el.onclick = () => window.openModal(id);
+        el.style.cursor = 'pointer';
+      }
+    } else {
+      if (list.length === 0) el.classList.add('free');
+      else if (list.length < max) el.classList.add('partial');
+      else el.classList.add('full');
+
+      if (!el.classList.contains('full')) {
+        el.onclick = () => window.openModal(id);
+        el.style.cursor = 'pointer';
+      } else {
+        el.onclick = null;
+        el.style.cursor = 'not-allowed';
+      }
+    }
+  }
+
+  const st = el.querySelector('.desk-status');
+  if (st) {
+    if (allFixed) st.textContent = 'Attribué';
+    else if (isShared) {
+      if (list.length === 0) st.textContent = 'Libre';
+      else if (list.length < max) st.textContent = `${list.length}/${max} occupé(s)`;
+      else st.textContent = 'Complet';
+    }
+    else if (list.length === 0) st.textContent = 'Libre';
+    else if (list.length < max) st.textContent = `${list.length}/${max} place(s)`;
+    else st.textContent = 'Complet';
+  }
+
+  const tags = el.querySelector('.desk-tags');
+  if (tags) tags.innerHTML = list.map(o =>
+    `<span class="tag ${o.fixed ? 'tag-fixed' : (isShared ? 'tag-shared' : 'tag-added')}">${o.name}${!o.fixed
+      ? `<span class="tag-rm" onclick="removeOcc('${id}','${o.name.replace(/'/g,"\\'")}');event.stopPropagation()">✕</span>`
+      : ''}</span>`
+  ).join('');
+
+  const hint = el.querySelector('.desk-hint');
+  if (hint) {
+    if (isShared) {
+      hint.textContent = list.length >= max ? '' : 'Cliquez pour vous enregistrer';
+    } else if (el.classList.contains('free')) hint.textContent = 'Cliquez pour réserver';
+    else if (el.classList.contains('partial')) hint.textContent = 'Cliquez pour ajouter';
+    else hint.textContent = '';
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════════
+let toastT;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('show'), 2800);
+}
+window.toast = toast;
+
+// ══════════════════════════════════════════════════════
+// DÉMARRAGE
+// ══════════════════════════════════════════════════════
+initState();
+Object.keys(state).forEach(render);
+document.getElementById('save-indicator').textContent = '🔄 Connexion à la base de données…';
+startRealtimeSync();
+
+</script>
+</body>
+</html>
+
